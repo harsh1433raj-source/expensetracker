@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
+
+  :root {
+    --bg: #f3efe7;
+    --surface: #fffdf9;
+    --border: #e2dac9;
+    --border-strong: #d8d0c0;
+    --ink: #2a2622;
+    --muted: #8a8174;
+    --muted-2: #6b6358;
+    --row-hover: #ebe5d8;
+    --track: #ece5d4;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 20px 60px;
+  }
+
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+  .display { font-family: 'Fraunces', serif; }
+
+  .wrap { max-width: 760px; margin: 0 auto; }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 34px;
+    font-weight: 600;
+    margin: 0 0 28px;
+    letter-spacing: -0.01em;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+
+  .card-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    margin-bottom: 8px;
+    font-size: 12px;
+  }
+
+  .card-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .card-value.negative { color: #b5562f; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 24px;
+  }
+
+  .panel-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .cat-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .cat-row:last-child { margin-bottom: 0; }
+
+  .cat-name {
+    width: 72px;
+    font-size: 13px;
+    color: #4a443c;
+    flex-shrink: 0;
+  }
+
+  .cat-track {
+    flex: 1;
+    background: var(--track);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .cat-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s ease;
+  }
+
+  .cat-amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    width: 86px;
+    text-align: right;
+  }
+
+  .btn-primary {
+    background: var(--ink);
+    color: var(--bg);
+    border: none;
+    border-radius: 6px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.15s;
+    font-family: inherit;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-primary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted-2);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 9px 14px;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-ghost:hover { background: var(--row-hover); }
+
+  .form-panel {
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+    display: none;
+  }
+  .form-panel.open { display: block; }
+
+  .form-grid-2 {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .form-grid-2b {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  input, select {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    padding: 9px 12px;
+    font-size: 14px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--ink); }
+  select { padding: 8px 10px; font-size: 13.5px; }
+
+  .error-msg {
+    font-size: 12.5px;
+    color: #b5562f;
+    margin: -2px 0 10px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .toolbar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .toolbar select { width: auto; }
+  .toolbar .spacer { flex: 1; }
+  .count-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .list {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+
+  .empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border-top: 1px solid #ece5d4;
+    transition: background 0.12s;
+  }
+  .row:first-child { border-top: none; }
+  .row:hover { background: var(--row-hover); }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .row-main { flex: 1; min-width: 0; }
+  .row-desc { font-size: 14.5px; font-weight: 500; }
+  .row-date { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+  .chip {
+    font-size: 12.5px;
+    padding: 3px 9px;
+    border-radius: 100px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .row-amount {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14.5px;
+    font-weight: 600;
+    width: 92px;
+    text-align: right;
+  }
+
+  .row-actions { display: flex; gap: 2px; }
+
+  .icon-btn {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 5px;
+    color: var(--muted-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.12s, color 0.12s;
+  }
+  .icon-btn:hover { background: #ddd4c2; color: var(--ink); }
+  .icon-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+  .footer-note {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11.5px;
+    color: #a39c8d;
+    margin-top: 18px;
+    text-align: center;
+  }
+
+  @media (max-width: 520px) {
+    .cards { grid-template-columns: 1fr 1fr; }
+    .cards .card:last-child { grid-column: span 2; }
+    .row-date { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .icon-btn, .btn-primary, .cat-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="eyebrow" id="eyebrowDate">LEDGER</div>
+  <h1>Expense Tracker</h1>
+
+  <div class="cards">
+    <div class="card">
+      <div class="card-label">Total spent</div>
+      <div class="card-value mono" id="totalSpent">₹0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">This month</div>
+      <div class="card-value mono" id="monthSpent">₹0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Avg / entry</div>
+      <div class="card-value mono" id="avgEntry">₹0</div>
+    </div>
+  </div>
+
+  <div class="panel" id="categoryPanel" style="display:none;">
+    <div class="panel-title">BY CATEGORY</div>
+    <div id="categoryRows"></div>
+  </div>
+
+  <button class="btn-primary" id="addBtn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add expense
+  </button>
+
+  <div class="form-panel" id="formPanel">
+    <div class="form-grid-2">
+      <input type="text" id="descInput" placeholder="What was it for?">
+      <input type="number" id="amountInput" placeholder="Amount" min="0">
+    </div>
+    <div class="error-msg" id="errorMsg">Enter a description and an amount greater than 0.</div>
+    <div class="form-grid-2b">
+      <select id="categoryInput"></select>
+      <input type="date" id="dateInput">
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn-primary" id="saveBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span id="saveBtnLabel">Add expense</span>
+      </button>
+      <button class="btn-ghost" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <select id="filterCat"></select>
+    <select id="sortBy">
+      <option value="date-desc">Newest first</option>
+      <option value="date-asc">Oldest first</option>
+      <option value="amount-desc">Highest amount</option>
+      <option value="amount-asc">Lowest amount</option>
+    </select>
+    <div class="spacer"></div>
+    <div class="count-label" id="countLabel">0 entries</div>
+  </div>
+
+  <div class="list" id="listContainer"></div>
+
+  <div class="footer-note">Saved to this browser only — nothing is sent anywhere.</div>
+</div>
+
+<script>
+  const CATEGORIES = [
+    { id: "food", label: "Food", color: "#b5562f" },
+    { id: "transport", label: "Transport", color: "#3f6b4a" },
+    { id: "bills", label: "Bills", color: "#5a4a8a" },
+    { id: "shopping", label: "Shopping", color: "#a3753f" },
+    { id: "health", label: "Health", color: "#a13f5a" },
+    { id: "other", label: "Other", color: "#5a6066" },
+  ];
+  const catMap = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+
+  const STORAGE_KEY = "expense-tracker-entries-v1";
+
+  const seedData = [
+    { id: "1", desc: "Grocery run", amount: 1240, category: "food", date: "2026-06-14" },
+    { id: "2", desc: "Metro card top-up", amount: 500, category: "transport", date: "2026-06-13" },
+    { id: "3", desc: "Electricity bill", amount: 2100, category: "bills", date: "2026-06-10" },
+    { id: "4", desc: "New headphones", amount: 3499, category: "shopping", date: "2026-06-08" },
+    { id: "5", desc: "Pharmacy", amount: 380, category: "health", date: "2026-06-05" },
+  ];
+
+  function loadEntries() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* fall through to seed */ }
+    return seedData;
+  }
+
+  function saveEntries() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch (e) { /* storage unavailable, continue in-memory */ }
+  }
+
+  let entries = loadEntries();
+  let editingId = null;
+
+  function uid() {
+    return Math.random().toString(36).slice(2, 10);
+  }
+
+  function formatINR(n) {
+    return "₹" + Number(n).toLocaleString("en-IN");
+  }
+
+  function monthLabel(dateStr) {
+    const d = new Date(dateStr);
+    return d.toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+  }
+
+  function dayLabel(dateStr) {
+    return new Date(dateStr).toLocaleDateString("en-IN", { day: "numeric" });
+  }
+
+  // --- populate static selects ---
+  const categoryInput = document.getElementById("categoryInput");
+  const filterCat = document.getElementById("filterCat");
+  CATEGORIES.forEach(c => {
+    categoryInput.insertAdjacentHTML("beforeend", `<option value="${c.id}">${c.label}</option>`);
+  });
+  filterCat.insertAdjacentHTML("beforeend", `<option value="all">All categories</option>`);
+  CATEGORIES.forEach(c => {
+    filterCat.insertAdjacentHTML("beforeend", `<option value="${c.id}">${c.label}</option>`);
+  });
+
+  document.getElementById("eyebrowDate").textContent =
+    "LEDGER · " + new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
+  // --- form elements ---
+  const formPanel = document.getElementById("formPanel");
+  const addBtn = document.getElementById("addBtn");
+  const cancelBtn = document.getElementById("cancelBtn");
+  const saveBtn = document.getElementById("saveBtn");
+  const saveBtnLabel = document.getElementById("saveBtnLabel");
+  const descInput = document.getElementById("descInput");
+  const amountInput = document.getElementById("amountInput");
+  const dateInput = document.getElementById("dateInput");
+  const errorMsg = document.getElementById("errorMsg");
+
+  function openForm() {
+    formPanel.classList.add("open");
+    descInput.focus();
+  }
+
+  function resetForm() {
+    descInput.value = "";
+    amountInput.value = "";
+    categoryInput.value = "food";
+    dateInput.value = new Date().toISOString().slice(0, 10);
+    editingId = null;
+    saveBtnLabel.textContent = "Add expense";
+    errorMsg.classList.remove("show");
+    formPanel.classList.remove("open");
+  }
+
+  addBtn.addEventListener("click", () => {
+    resetForm();
+    openForm();
+  });
+
+  cancelBtn.addEventListener("click", resetForm);
+
+  saveBtn.addEventListener("click", () => {
+    const desc = descInput.value.trim();
+    const amount = Number(amountInput.value);
+    if (!desc || !amount || amount <= 0) {
+      errorMsg.classList.add("show");
+      return;
+    }
+    errorMsg.classList.remove("show");
+
+    const data = {
+      desc,
+      amount,
+      category: categoryInput.value,
+      date: dateInput.value || new Date().toISOString().slice(0, 10),
+    };
+
+    if (editingId) {
+      entries = entries.map(e => e.id === editingId ? { ...e, ...data } : e);
+    } else {
+      entries = [{ id: uid(), ...data }, ...entries];
+    }
+    saveEntries();
+    resetForm();
+    render();
+  });
+
+  function startEdit(entry) {
+    descInput.value = entry.desc;
+    amountInput.value = entry.amount;
+    categoryInput.value = entry.category;
+    dateInput.value = entry.date;
+    editingId = entry.id;
+    saveBtnLabel.textContent = "Save changes";
+    errorMsg.classList.remove("show");
+    openForm();
+  }
+
+  function deleteEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    saveEntries();
+    if (editingId === id) resetForm();
+    render();
+  }
+
+  // --- toolbar ---
+  document.getElementById("filterCat").addEventListener("change", render);
+  document.getElementById("sortBy").addEventListener("change", render);
+
+  function getFilteredSorted() {
+    const fc = filterCat.value;
+    const sb = document.getElementById("sortBy").value;
+    let list = fc === "all" ? entries.slice() : entries.filter(e => e.category === fc);
+    list.sort((a, b) => {
+      if (sb === "date-desc") return new Date(b.date) - new Date(a.date);
+      if (sb === "date-asc") return new Date(a.date) - new Date(b.date);
+      if (sb === "amount-desc") return b.amount - a.amount;
+      if (sb === "amount-asc") return a.amount - b.amount;
+      return 0;
+    });
+    return list;
+  }
+
+  function render() {
+    // summary cards
+    const total = entries.reduce((s, e) => s + e.amount, 0);
+    const now = new Date();
+    const monthTotal = entries
+      .filter(e => {
+        const d = new Date(e.date);
+        return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      })
+      .reduce((s, e) => s + e.amount, 0);
+    const avg = entries.length ? total / entries.length : 0;
+
+    document.getElementById("totalSpent").textContent = formatINR(total);
+    document.getElementById("monthSpent").textContent = formatINR(monthTotal);
+    document.getElementById("avgEntry").textContent = formatINR(Math.round(avg));
+
+    // category breakdown
+    const byCat = {};
+    entries.forEach(e => { byCat[e.category] = (byCat[e.category] || 0) + e.amount; });
+    const catList = CATEGORIES.map(c => ({ ...c, total: byCat[c.id] || 0 }))
+      .filter(c => c.total > 0)
+      .sort((a, b) => b.total - a.total);
+
+    const categoryPanel = document.getElementById("categoryPanel");
+    const categoryRows = document.getElementById("categoryRows");
+    if (catList.length === 0) {
+      categoryPanel.style.display = "none";
+    } else {
+      categoryPanel.style.display = "block";
+      const maxCat = Math.max(1, ...catList.map(c => c.total));
+      categoryRows.innerHTML = catList.map(c => `
+        <div class="cat-row">
+          <div class="cat-name">${c.label}</div>
+          <div class="cat-track"><div class="cat-fill" style="width:${(c.total / maxCat) * 100}%; background:${c.color};"></div></div>
+          <div class="cat-amount mono">${formatINR(c.total)}</div>
+        </div>
+      `).join("");
+    }
+
+    // list
+    const filtered = getFilteredSorted();
+    document.getElementById("countLabel").textContent =
+      `${filtered.length} ${filtered.length === 1 ? "entry" : "entries"}`;
+
+    const listContainer = document.getElementById("listContainer");
+    if (filtered.length === 0) {
+      listContainer.innerHTML = `<div class="empty">${
+        entries.length === 0 ? "No expenses yet. Add your first one above." : "Nothing in this category."
+      }</div>`;
+      return;
+    }
+
+    listContainer.innerHTML = filtered.map(entry => {
+      const cat = catMap[entry.category];
+      return `
+        <div class="row" data-id="${entry.id}">
+          <div class="dot" style="background:${cat.color};"></div>
+          <div class="row-main">
+            <div class="row-desc">${escapeHtml(entry.desc)}</div>
+            <div class="row-date">${monthLabel(entry.date)} · ${dayLabel(entry.date)}</div>
+          </div>
+          <span class="chip" style="background:${cat.color}1c; color:${cat.color};">${cat.label}</span>
+          <div class="row-amount mono">${formatINR(entry.amount)}</div>
+          <div class="row-actions">
+            <button class="icon-btn edit-btn" aria-label="Edit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            </button>
+            <button class="icon-btn delete-btn" aria-label="Delete">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/></svg>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    listContainer.querySelectorAll(".edit-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        const id = e.target.closest(".row").dataset.id;
+        startEdit(entries.find(en => en.id === id));
+      });
+    });
+    listContainer.querySelectorAll(".delete-btn").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        const id = e.target.closest(".row").dataset.id;
+        deleteEntry(id);
+      });
+    });
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  resetForm();
+  render();
+</script>
+</body>
+</html>
